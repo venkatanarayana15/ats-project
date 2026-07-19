@@ -1,0 +1,215 @@
+/* Navbar Styles */
+.navbar-desktop {
+    position: fixed;
+    top: 20px;
+    left: 0;
+    right: 0;
+    margin: 0 auto;
+    width: 95%;
+    /* Increased width for better fit on tablets */
+    max-width: 1200px;
+    height: 70px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 1.5rem;
+    z-index: 1000;
+    display: none;
+    /* Hidden on mobile by default */
+    background: rgba(15, 23, 42, 0.6);
+    /* Slightly more transparent */
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    /* Rounder corners */
+}
+
+.nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 800;
+    font-size: 1.5rem;
+    color: var(--text-primary);
+    flex-shrink: 0;
+}
+
+.logo-icon {
+    background: var(--gradient-main);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.nav-links {
+    display: flex;
+    gap: 0.5rem;
+    /* Reduced gap, padding handled in item */
+    height: auto;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.2);
+    padding: 5px;
+    border-radius: 30px;
+}
+
+.nav-item {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-weight: 500;
+    font-size: 0.95rem;
+    cursor: pointer;
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 0.6rem 1.2rem;
+    border-radius: 20px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 1;
+}
+
+.nav-item:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.nav-item.active {
+    color: white;
+}
+
+/* Active Pill Background for Desktop */
+.active-indicator {
+    position: absolute;
+    inset: 0;
+    background: var(--gradient-main);
+    border-radius: 20px;
+    z-index: -1;
+    box-shadow: 0 2px 10px rgba(99, 102, 241, 0.5);
+}
+
+.nav-cta {
+    flex-shrink: 0;
+}
+
+.btn-primary-sm {
+    background: var(--accent-primary);
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: all 0.3s ease;
+}
+
+.btn-primary-sm:hover {
+    background: var(--accent-tertiary);
+    box-shadow: 0 0 15px rgba(168, 85, 247, 0.4);
+}
+
+/* Mobile Navbar Styles */
+.navbar-mobile {
+    position: fixed;
+    bottom: 20px;
+    left: 0;
+    right: 0;
+    margin: 0 auto;
+    width: 90%;
+    max-width: 380px;
+    height: 70px;
+    transform: none;
+    display: flex;
+    /* Flex by default for mobile */
+    justify-content: space-between;
+    align-items: center;
+    z-index: 1000;
+    padding: 0 1.5rem;
+    border-radius: 24px;
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.5);
+}
+
+.nav-links-mobile {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    align-items: center;
+    position: relative;
+}
+
+.nav-item-mobile {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.75rem;
+    position: relative;
+    width: 60px;
+    /* Fixed width for alignment */
+    padding: 0.5rem 0;
+    cursor: pointer;
+    transition: all 0.3s;
+    opacity: 0.7;
+}
+
+.nav-icon {
+    font-size: 1.4rem;
+    z-index: 2;
+    transition: all 0.3s;
+}
+
+.active-indicator-mobile {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 40px;
+    height: 40px;
+    background: var(--gradient-main);
+    border-radius: 50%;
+    filter: blur(15px);
+    opacity: 0.4;
+    z-index: -1;
+}
+
+.nav-item-mobile.active {
+    color: white;
+    opacity: 1;
+    transform: translateY(-5px);
+}
+
+.nav-item-mobile.active .nav-icon {
+    font-size: 1.5rem;
+    filter: drop-shadow(0 0 8px rgba(99, 102, 241, 0.6));
+}
+
+/* Tablet adjustments */
+@media (max-width: 900px) {
+    .nav-links {
+        gap: 1rem;
+    }
+
+    .navbar-desktop {
+        padding: 0 1rem;
+    }
+}
+
+/* Responsive Switching */
+@media (min-width: 768px) {
+    .navbar-desktop {
+        display: flex;
+        /* Show desktop nav on larger screens */
+    }
+
+    .navbar-mobile {
+        display: none;
+        /* Hide mobile nav on larger screens */
+    }
+}

@@ -1,0 +1,46 @@
+/* Global Cursor Styles */
+button,
+a,
+input[type="submit"],
+.clickable,
+.nav-item,
+.nav-item-mobile,
+.social-icon,
+.file-label,
+select,
+.upload-card,
+[role="button"] {
+    cursor: pointer !important;
+}
+
+/* Ensure disabled elements show not-allowed */
+button:disabled,
+input:disabled,
+.disabled {
+    cursor: not-allowed !important;
+    opacity: 0.6;
+}
+
+/* 3D Container */
+.scene-3d-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    /* Let clicks pass through */
+    opacity: 0.6;
+}
+
+/* Add specialized hover effects */
+button:hover,
+a:hover {
+    transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* Custom 3D-like button press */
+button:active {
+    transform: scale(0.95);
+}
