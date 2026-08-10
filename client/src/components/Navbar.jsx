@@ -1,79 +1,67 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { FaHome, FaFileUpload, FaUser, FaChartLine } from 'react-icons/fa';
+import { FaHome, FaChartLine, FaFileAlt } from 'react-icons/fa';
 import '../styles/Navbar.css';
 
-const Navbar = ({ activeTab, setActiveTab }) => {
-    const navItems = [
-        { id: 'home', icon: <FaHome />, label: 'Home' },
-        { id: 'upload', icon: <FaFileUpload />, label: 'Upload' },
-        { id: 'results', icon: <FaChartLine />, label: 'Results' },
-        { id: 'profile', icon: <FaUser />, label: 'Profile' },
-    ];
+const Navbar = ({ onHome, onJumpResults, onJumpEditor }) => {
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
-    return (
-        <>
-            {/* Desktop Navbar (Top) */}
-            <motion.nav
-                initial={{ y: -100 }}
-                animate={{ y: 0 }}
-                className="navbar-desktop glass-panel"
-            >
-                <div className="nav-logo">
-                    <span className="logo-icon">ATS</span>
-                    <span className="logo-text">ProMax</span>
-                </div>
+  return (
+    <>
+      <motion.nav
+        initial={{ y: -100 }}
+        animate={{ y: 0 }}
+        className="navbar-desktop glass-panel"
+      >
+        <div className="nav-logo" onClick={scrollToTop}>
+          <span className="logo-icon">ATS</span>
+          <span className="logo-text">ProMax</span>
+          <span className="logo-badge">90+</span>
+        </div>
 
-                <div className="nav-links">
-                    {navItems.map((item) => (
-                        <button
-                            key={item.id}
-                            onClick={() => setActiveTab(item.id)}
-                            className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
-                        >
-                            <span className="nav-label">{item.label}</span>
-                            {activeTab === item.id && (
-                                <motion.div
-                                    layoutId="active-nav-desktop"
-                                    className="active-indicator"
-                                />
-                            )}
-                        </button>
-                    ))}
-                </div>
+        <div className="nav-links">
+          <button className="nav-item" onClick={onHome}>
+            <span className="nav-label">Home</span>
+          </button>
+          <button className="nav-item" onClick={onJumpResults}>
+            <span className="nav-label">ATS Score</span>
+          </button>
+          <button className="nav-item" onClick={onJumpEditor}>
+            <span className="nav-label">Editor & Templates</span>
+          </button>
+        </div>
 
-                <div className="nav-cta">
-                    <button className="btn-primary-sm">Get Premium</button>
-                </div>
-            </motion.nav>
+        <div className="nav-cta">
+          <button className="btn-primary-sm" onClick={onHome}>
+            <FaFileAlt /> Analyze Free
+          </button>
+        </div>
+      </motion.nav>
 
-            {/* Mobile Navbar (Bottom) */}
-            <motion.nav
-                initial={{ y: 100 }}
-                animate={{ y: 0 }}
-                className="navbar-mobile glass-panel"
-            >
-                <div className="nav-links-mobile">
-                    {navItems.map((item) => (
-                        <button
-                            key={item.id}
-                            onClick={() => setActiveTab(item.id)}
-                            className={`nav-item-mobile ${activeTab === item.id ? 'active' : ''}`}
-                        >
-                            <span className="nav-icon">{item.icon}</span>
-                            <span className="nav-label-mobile">{item.label}</span>
-                            {activeTab === item.id && (
-                                <motion.div
-                                    layoutId="active-nav-mobile"
-                                    className="active-indicator-mobile"
-                                />
-                            )}
-                        </button>
-                    ))}
-                </div>
-            </motion.nav>
-        </>
-    );
+      <motion.nav
+        initial={{ y: 100 }}
+        animate={{ y: 0 }}
+        className="navbar-mobile glass-panel"
+      >
+        <div className="nav-links-mobile">
+          <button className="nav-item-mobile" onClick={onHome}>
+            <span className="nav-icon"><FaHome /></span>
+            <span className="nav-label-mobile">Home</span>
+          </button>
+          <button className="nav-item-mobile" onClick={onJumpResults}>
+            <span className="nav-icon"><FaChartLine /></span>
+            <span className="nav-label-mobile">Score</span>
+          </button>
+          <button className="nav-item-mobile" onClick={onJumpEditor}>
+            <span className="nav-icon"><FaFileAlt /></span>
+            <span className="nav-label-mobile">Editor</span>
+          </button>
+        </div>
+      </motion.nav>
+    </>
+  );
 };
 
 export default Navbar;

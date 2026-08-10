@@ -1,0 +1,317 @@
+.results-wrap {
+  padding: 8px 0 30px;
+}
+
+.results-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.results-top {
+  display: grid;
+  grid-template-columns: 260px 1fr 1fr;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.gauge-card {
+  padding: 26px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.score-note {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  max-width: 230px;
+}
+
+.breakdown-card,
+.kw-card,
+.issues-card,
+.summary-card {
+  padding: 22px;
+}
+
+.card-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.break-row {
+  margin-bottom: 13px;
+}
+.break-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+.break-label {
+  color: #cbd5e1;
+  font-weight: 600;
+}
+.break-val {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+.break-bar {
+  height: 8px;
+  border-radius: 6px;
+  background: rgba(148, 163, 184, 0.15);
+  overflow: hidden;
+}
+.break-fill {
+  height: 100%;
+  border-radius: 6px;
+  transition: width 0.3s ease;
+}
+.break-fill.good { background: linear-gradient(90deg, #10b981, #34d399); }
+.break-fill.mid { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.break-fill.bad { background: linear-gradient(90deg, #ef4444, #f87171); }
+
+.kw-stat {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+}
+.kw-stat strong {
+  font-size: 20px;
+  color: var(--text-primary);
+}
+
+.kw-group {
+  margin-bottom: 12px;
+}
+.kw-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  display: block;
+  margin-bottom: 7px;
+}
+.good-label { color: #34d399; }
+.bad-label { color: #f87171; }
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.tag {
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-weight: 600;
+}
+.tag.good {
+  background: rgba(16, 185, 129, 0.12);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+.tag.bad {
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.issues-card {
+  margin-bottom: 20px;
+}
+.issues-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.sev-counts {
+  display: flex;
+  gap: 8px;
+}
+.sev-count {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 20px;
+}
+.sev-count.critical { background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
+.sev-count.major { background: rgba(245, 158, 11, 0.15); color: #fcd34d; }
+.sev-count.minor { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; }
+
+.issues-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.issue-row {
+  display: flex;
+  gap: 13px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(8, 12, 24, 0.5);
+  border-left: 4px solid #64748b;
+}
+.issue-row.sev-critical { border-left-color: #ef4444; }
+.issue-row.sev-major { border-left-color: #f59e0b; }
+.issue-row.sev-minor { border-left-color: #64748b; }
+
+.issue-icon {
+  font-size: 18px;
+  margin-top: 2px;
+}
+.sev-critical .issue-icon { color: #f87171; }
+.sev-major .issue-icon { color: #fbbf24; }
+.sev-minor .issue-icon { color: #94a3b8; }
+
+.issue-body {
+  flex: 1;
+}
+.issue-title-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 5px;
+}
+.issue-title-row strong {
+  font-size: 14px;
+}
+.issue-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 20px;
+  text-transform: uppercase;
+}
+.sev-critical .issue-badge { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+.sev-major .issue-badge { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+.sev-minor .issue-badge { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
+
+.issue-body p {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-bottom: 6px;
+}
+.issue-fix {
+  font-size: 12.5px;
+  color: #a5b4fc;
+  line-height: 1.5;
+}
+.fix-label {
+  font-weight: 700;
+  color: #a5b4fc;
+}
+
+.no-issues {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #34d399;
+  font-weight: 600;
+  padding: 14px 0;
+  font-size: 15px;
+}
+
+.autocorrect-cta {
+  margin-top: 20px;
+  padding: 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.14), rgba(168, 85, 247, 0.1));
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.btn-autocorrect {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 28px;
+  border-radius: 14px;
+  background: var(--gradient-main);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  box-shadow: 0 8px 26px rgba(129, 102, 247, 0.5);
+  transition: all 0.2s ease;
+}
+.btn-autocorrect:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+.btn-autocorrect:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.cta-note {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  max-width: 560px;
+  line-height: 1.5;
+}
+
+.detected-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+}
+.detected-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.detected-item span {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.detected-item strong {
+  font-size: 14px;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1020px) {
+  .results-top {
+    grid-template-columns: 1fr 1fr;
+  }
+  .gauge-card {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    gap: 24px;
+  }
+}
+@media (max-width: 620px) {
+  .results-top {
+    grid-template-columns: 1fr;
+  }
+  .gauge-card {
+    grid-column: auto;
+    flex-direction: column;
+  }
+  .results-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

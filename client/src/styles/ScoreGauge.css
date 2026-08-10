@@ -1,45 +1,44 @@
-/* Gauge Styles */
+.gauge-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
 .gauge-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    position: relative;
-    width: 200px;
-    height: 200px;
-    justify-content: center;
-    margin: 0 auto;
+  position: relative;
+  width: max-content;
 }
 
 .gauge-svg {
-    transform: rotate(0deg);
+  display: block;
 }
 
 .gauge-text {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    text-align: center;
-    display: flex;
-    flex-direction: column;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
 }
 
 .score-number {
-    font-size: 2.5rem;
-    /* Larger font */
-    font-weight: 800;
-    line-height: 1;
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1;
 }
 
 .score-label {
-    font-size: 0.8rem;
-    color: var(--text-secondary);
-    text-transform: uppercase;
-    letter-spacing: 1px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
-.gauge-status {
-    margin-top: 10px;
-    font-weight: 600;
-    color: var(--text-primary);
+.gauge-grade {
+  font-size: 14px;
+  font-weight: 800;
 }

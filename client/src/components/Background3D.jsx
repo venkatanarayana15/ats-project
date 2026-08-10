@@ -29,19 +29,22 @@ const Particle = ({ position }) => {
     );
 };
 
+function makePositions() {
+  const positions = [];
+  for (let i = 0; i < 30; i++) {
+    positions.push([
+      (Math.random() - 0.5) * 20,
+      (Math.random() - 0.5) * 15,
+      (Math.random() - 0.5) * 10 - 5
+    ]);
+  }
+  return positions;
+}
+
+const POSITIONS = makePositions();
+
 const Scene = () => {
-    const particlePositions = useMemo(() => {
-        const positions = [];
-        for (let i = 0; i < 30; i++) {
-            // Spread particles across a wider area
-            positions.push([
-                (Math.random() - 0.5) * 20,
-                (Math.random() - 0.5) * 15,
-                (Math.random() - 0.5) * 10 - 5
-            ]);
-        }
-        return positions;
-    }, []);
+  const particlePositions = useMemo(() => POSITIONS, []);
 
     return (
         <>

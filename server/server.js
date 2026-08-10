@@ -2,107 +2,216 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const multer = require('multer');
-const pdfParse = require('pdf-parse');
-const { GoogleGenerativeAI } = require('@google/generative-ai');
 const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const { extractTextFromBuffer, extractTextFromFile, isAllowedFile, MAX_SIZE } = require('./src/parser');
+const { structureResume } = require('./src/structure');
+const { extractKeywords, extractRoleTitle } = require('./src/engine/jd-parser');
+const { scoreResume } = require('./src/engine/scorer');
+const { autocorrect } = require('./src/engine/autocorrect');
+const { generateFromResumeAndJD } = require('./src/engine/generate');
+const { resumeToText } = require('./src/engine/resume-text');
+const { renderResumePDF, TEMPLATES } = require('./src/templates/pdf-renderer');
 
 const app = express();
 const port = process.env.PORT || 5000;
 
-// Middleware
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
 
-// Multer setup for file uploads
-const upload = multer({ dest: 'uploads/' });
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_SIZE }
+});
 
-// Gemini API Setup
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash", generationConfig: { responseMimeType: "application/json" } });
+function analyzePipeline(resumeText, jobDescription) {
+  const resume = structureResume(resumeText);
+  const jdResult = jobDescription && jobDescription.trim() ? extractKeywords(jobDescription) : null;
+  const jdTitle = jobDescription && jobDescription.trim() ? extractRoleTitle(jobDescription) : '';
 
-const PROMPT_TEMPLATE = `
-Role: You are a Senior Technical Recruiter and ATS Optimization Engine.
+  const result = scoreResume(resume, jdResult, {});
 
-Task: Analyze the provided Resume Text. Your goal is to provide a comprehensive audit, extract structured data for a new template, and rewrite specific sections to be more impactful.
+  // Prep a clean copy of structured data to send to the client (drop heavy fields)
+  const clean = {
+    name: resume.name,
+    contact: resume.contact,
+    summary: resume.summary,
+    skills: resume.skills.slice(0, 80),
+    skillsByCategory: resume.skillsByCategory,
+    experience: resume.experience.slice(0, 12).map((e) => ({
+      title: e.title,
+      org: e.org,
+      date: e.date,
+      bullets: e.bullets.slice(0, 12)
+    })),
+    projects: (resume.projects || []).slice(0, 8).map((p) => ({
+      title: p.title,
+      org: p.org,
+      date: p.date,
+      bullets: p.bullets.slice(0, 8)
+    })),
+    education: (resume.education || []).slice(0, 6).map((e) => ({
+      degree: e.degree,
+      school: e.school,
+      date: e.date,
+      bullets: e.bullets || []
+    })),
+    certifications: (resume.certifications || []).slice(0, 6),
+    awards: (resume.awards || []).slice(0, 6),
+    languages: (resume.languages || []).slice(0, 6),
+    _sections: resume._sections
+  };
 
-Instructions:
-
-Scoring: Rate the resume from 0-100 based on keyword density, formatting, and impact verbs.
-
-Data Extraction: Extract the user's name, contact info, skills, and experience into a structured format.
-
-AI Improvement: Rewrite the "Work Experience" bullet points using the Google XYZ Formula (Accomplished [X] as measured by [Y], by doing [Z]).
-
-Template Matching: Suggest which type of template (Functional, Chronological, or Hybrid) suits this user best.
-
-Constraint: Return the response ONLY as a JSON object with this exact structure:
-
-JSON
-{
-  "ats_score": 72,
-  "score_explanation": "A brief 2-sentence summary of why they got this score.",
-  "extracted_data": {
-    "full_name": "Name from resume",
-    "contact": { "email": "", "phone": "", "linkedin": "", "location": "" },
-    "skills": ["Skill 1", "Skill 2"],
-    "education": [{ "degree": "", "school": "", "year": "" }],
-    "summary_draft": "A high-impact 3-line professional summary for their new template."
-  },
-  "improvements": {
-    "critical_fixes": ["List of missing sections or formatting errors"],
-    "suggested_keywords": ["Keyword 1", "Keyword 2"],
-    "rewritten_experience": [
-      { "original": "Worked on a React app", "improved": "Architected a scalable React-based e-commerce platform, improving load times by 30% using Redux Toolkit." }
-    ]
-  },
-  "template_recommendation": "Hybrid",
-  "suggested_answers": {
-    "bio": "Extracted bio for the 'About Me' section of the template.",
-    "projects": "Formatted list of projects for the template fields."
-  }
+  return {
+    ats: result,
+    resume: clean,
+    jd: jdResult ? {
+      title: jdTitle,
+      mustHave: jdResult.mustHave,
+      recommended: jdResult.recommended
+    } : null
+  };
 }
-Resume Text to Process:
-`;
 
-app.post('/api/analyze-resume', upload.single('resume'), async (req, res) => {
-    try {
-        if (!req.file) {
-            return res.status(400).json({ error: 'No file uploaded' });
-        }
+// ---------- Routes ----------
 
-        const dataBuffer = fs.readFileSync(req.file.path);
-        const data = await pdfParse(dataBuffer);
-        const resumeText = data.text;
-
-        // Clean up uploaded file
-        fs.unlinkSync(req.file.path);
-
-        const fullPrompt = PROMPT_TEMPLATE + resumeText;
-
-        const result = await model.generateContent(fullPrompt);
-        const response = await result.response;
-        const text = response.text();
-
-        try {
-            const jsonResponse = JSON.parse(text);
-            res.json(jsonResponse);
-        } catch (parseError) {
-            console.error("Error parsing JSON:", parseError);
-            // Fallback: try to extract JSON if there's surrounding text (though responseMimeType should prevent this)
-            const jsonMatch = text.match(/\{[\s\S]*\}/);
-            if (jsonMatch) {
-                res.json(JSON.parse(jsonMatch[0]));
-            } else {
-                res.status(500).json({ error: 'Failed to parse AI response', raw: text });
-            }
-        }
-
-    } catch (error) {
-        console.error('Error processing resume:', error);
-        res.status(500).json({ error: 'Internal server error' });
+// Upload a resume file (+ optional job description)
+app.post('/api/analyze', upload.single('resume'), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+    if (!isAllowedFile(req.file.originalname)) {
+      return res.status(400).json({ error: 'Unsupported file type. Please upload PDF, DOCX or TXT.' });
     }
+    const text = await extractTextFromBuffer(req.file.buffer, req.file.originalname);
+    if (!text || text.length < 40) {
+      return res.status(400).json({ error: 'Could not extract text from this file. It may be a scanned image — please upload a text-based PDF or DOCX.' });
+    }
+    const jobDescription = req.body.jobDescription || '';
+    const payload = analyzePipeline(text, jobDescription);
+    res.json({ ...payload, sourceTextLength: text.length });
+  } catch (err) {
+    console.error('Error in /api/analyze:', err.message);
+    res.status(500).json({ error: 'Failed to process resume. Please try again.' });
+  }
+});
+
+// Analyze pasted text (no file needed)
+app.post('/api/analyze-text', (req, res) => {
+  try {
+    const { resumeText, jobDescription } = req.body || {};
+    if (!resumeText || resumeText.trim().length < 40) {
+      return res.status(400).json({ error: 'Paste your resume text first (at least a few lines).' });
+    }
+    const payload = analyzePipeline(resumeText, jobDescription || '');
+    res.json(payload);
+  } catch (err) {
+    console.error('Error in /api/analyze-text:', err.message);
+    res.status(500).json({ error: 'Failed to analyze text.' });
+  }
+});
+
+// Auto-correct a structured resume
+app.post('/api/autocorrect', (req, res) => {
+  try {
+    const { resume, jobDescription } = req.body || {};
+    if (!resume) return res.status(400).json({ error: 'Missing resume data' });
+
+    const jdResult = jobDescription && jobDescription.trim() ? extractKeywords(jobDescription) : null;
+    const jdTitle = jobDescription && jobDescription.trim() ? extractRoleTitle(jobDescription) : '';
+
+    const corrected = autocorrect(resume, jdResult, jdTitle);
+
+    // Honest re-score of what the generated PDF will contain
+    const correctedText = resumeToText(corrected);
+    const structuredCopy = structureResume(correctedText);
+    const scored = scoreResume(structuredCopy, jdResult, {});
+
+    const beforeScore = (req.body.beforeScore) || null;
+    res.json({
+      correctedResume: corrected,
+      changes: corrected._changes,
+      flags: corrected._flags,
+      afterText: correctedText,
+      afterScore: scored.score,
+      afterBreakdown: scored.breakdown,
+      afterIssues: scored.issues,
+      beforeScore
+    });
+  } catch (err) {
+    console.error('Error in /api/autocorrect:', err.message);
+    res.status(500).json({ error: 'Auto-correct failed.' });
+  }
+});
+
+// Generate a fresh resume from old resume text + job description
+app.post('/api/generate-fresh', (req, res) => {
+  try {
+    const { resumeText, jobDescription } = req.body || {};
+    if (!resumeText || !jobDescription) {
+      return res.status(400).json({ error: 'Both resume text and job description are required.' });
+    }
+    const oldResume = structureResume(resumeText);
+    const fresh = generateFromResumeAndJD(oldResume, jobDescription);
+
+    const freshText = resumeToText(fresh);
+    const structuredCopy = structureResume(freshText);
+    const jdResult = extractKeywords(jobDescription);
+    const scored = scoreResume(structuredCopy, jdResult, {});
+
+    res.json({
+      freshResume: fresh,
+      match: fresh._match,
+      afterText: freshText,
+      afterScore: scored.score,
+      afterBreakdown: scored.breakdown
+    });
+  } catch (err) {
+    console.error('Error in /api/generate-fresh:', err.message);
+    res.status(500).json({ error: 'Fresh resume generation failed.' });
+  }
+});
+
+// Download a rendered PDF
+app.post('/api/download', (req, res) => {
+  try {
+    const { resume, template } = req.body || {};
+    if (!resume) return res.status(400).json({ error: 'Missing resume data' });
+
+    const tplId = template && TEMPLATES[template] ? template : 'modern';
+    const doc = renderResumePDF(resume, tplId);
+    const filename = `${(resume.name || 'resume').replace(/[^a-z0-9]+/gi, '_').toLowerCase()}_ATS_Resume.pdf`;
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    doc.pipe(res);
+  } catch (err) {
+    console.error('Error in /api/download:', err.message);
+    res.status(500).json({ error: 'PDF generation failed.' });
+  }
+});
+
+app.get('/api/templates', (req, res) => {
+  res.json(Object.values(TEMPLATES).map(({ id, name }) => ({ id, name })));
+});
+
+app.get('/api/health', (req, res) => {
+  res.json({ ok: true, service: 'ats-engine', time: Date.now() });
+});
+
+// static file uploads dir (should not exist normally)
+app.use((err, req, res, next) => {
+  if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(400).json({ error: 'File is too large. Maximum size is 10MB.' });
+    }
+    return res.status(400).json({ error: err.message });
+  }
+  console.error('Unhandled error:', err.message);
+  res.status(500).json({ error: 'Internal server error' });
 });
 
 app.listen(port, () => {
-    console.log(`Server running on port ${port}`);
+  console.log(`ATS engine running on http://localhost:${port}`);
 });

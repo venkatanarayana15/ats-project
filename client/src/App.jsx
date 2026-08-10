@@ -1,152 +1,217 @@
-import React, { useState } from 'react';
-import axios from 'axios';
-import { AnimatePresence, motion } from 'framer-motion';
-import Hero from './components/Hero';
-import UploadZone from './components/UploadZone';
-import ScoreGauge from './components/ScoreGauge';
+import React, { useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import Navbar from './components/Navbar';
+import Hero from './components/Hero';
+import UploadCard from './components/UploadCard';
+import ResultsDashboard from './components/ResultsDashboard';
+import ResumeEditor from './components/ResumeEditor';
 import Footer from './components/Footer';
-import './styles/Navbar.css';
-import './styles/Hero.css';
-import './styles/UploadZone.css';
-import './styles/ScoreGauge.css';
-import './styles/Footer.css';
-import './styles/Global3D.css'; // New Global Styles
-import Background3D from './components/Background3D'; // 3D Background
-import './App.css';
+import Background3D from './components/Background3D';
+import { analyzeText, analyzeFile, autoCorrect, generateFresh } from './api';
+import './styles/App.css';
+
+const TEMPLATE_IDS = ['modern', 'classic', 'executive', 'minimal'];
 
 function App() {
-  const [activeTab, setActiveTab] = useState('home');
-  const [resumeData, setResumeData] = useState(null);
+  const [phase, setPhase] = useState('home'); // home | results | editor
+  const [mode, setMode] = useState('analyze'); // analyze | fresh
   const [loading, setLoading] = useState(false);
+  const [loadingLabel, setLoadingLabel] = useState('');
   const [error, setError] = useState(null);
+  const [analysis, setAnalysis] = useState(null);
+  const [corrected, setCorrected] = useState(null);
+  const [fresh, setFresh] = useState(null);
+  const [activeResume, setActiveResume] = useState(null);
+  const [activeScore, setActiveScore] = useState(null);
+  const [activeMode, setActiveMode] = useState(null);
+  const [template, setTemplate] = useState('modern');
+  const [jobDescription, setJobDescription] = useState('');
+  const [recentJD, setRecentJD] = useState('');
 
-  const handleFileSelect = async (file) => {
+  const resultsRef = useRef(null);
+  const editorRef = useRef(null);
+
+  const scrollTo = (ref) => {
+    setTimeout(() => ref.current && ref.current.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+  };
+
+  const runAnalysis = async ({ file, text, jd, mode: m }) => {
     setLoading(true);
     setError(null);
-    setActiveTab('results'); // Switch to results tab explicitly or implicitly
-
-    const formData = new FormData();
-    formData.append('resume', file);
-
+    setLoadingLabel(m === 'fresh' ? 'Building a fresh resume matched to the job...' : 'Parsing resume and scoring against ATS rules...');
+    setMode(m);
+    setRecentJD(jd || '');
     try {
-      const response = await axios.post('http://localhost:5000/api/analyze-resume', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
-      setResumeData(response.data);
+      if (m === 'fresh') {
+        if (!jd || jd.trim().length < 30) {
+          throw new Error('For the "Match to a Job" mode, please paste the full job description.');
+        }
+        const data = await generateFresh(text || '', jd);
+        setFresh(data);
+        setAnalysis(null);
+        setCorrected(null);
+        setActiveResume(data.freshResume);
+        setActiveScore(data.afterScore);
+        setActiveMode('fresh');
+        setPhase('editor');
+        scrollTo(editorRef);
+      } else {
+        const data = file ? await analyzeFile(file, jd) : await analyzeText(text || '', jd);
+        setAnalysis(data);
+        setFresh(null);
+        setCorrected(null);
+        setActiveResume(null);
+        setPhase('results');
+        scrollTo(resultsRef);
+      }
     } catch (err) {
-      setError("Error analyzing resume. Please try again.");
-      console.error(err);
-      setActiveTab('upload'); // Go back to upload on error
+      setError(err.message);
     } finally {
       setLoading(false);
+      setLoadingLabel('');
     }
   };
 
-  const renderContent = () => {
-    switch (activeTab) {
-      case 'home':
-        return <Hero onStart={() => setActiveTab('upload')} />;
-      case 'upload':
-        return (
-          <section className="section-container">
-            <motion.h2
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="section-title gradient-text"
-            >
-              Upload Your Resume
-            </motion.h2>
-            <UploadZone onFileSelect={handleFileSelect} loading={loading} error={error} />
-          </section>
-        );
-      case 'results':
-        return resumeData ? (
-          <div className="results-dashboard">
-            <div className="dashboard-header">
-              <ScoreGauge score={resumeData.ats_score} />
-              <div className="score-summary glass-panel">
-                <h3>Analysis Summary</h3>
-                <p>{resumeData.score_explanation}</p>
-              </div>
-            </div>
-
-            <div className="dashboard-grid">
-              <div className="grid-item glass-panel">
-                <h3>Critical Fixes</h3>
-                <ul>
-                  {resumeData.improvements.critical_fixes.map((fix, i) => (
-                    <li key={i} className="warning-item">{fix}</li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="grid-item glass-panel">
-                <h3>Keywords Missing</h3>
-                <div className="tags">
-                  {resumeData.improvements.suggested_keywords.map((kw, i) => (
-                    <span key={i} className="tag">{kw}</span>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="full-width-item glass-panel">
-              <h3>Executive Summary Draft</h3>
-              <p className="summary-text">{resumeData.extracted_data.summary_draft}</p>
-            </div>
-
-            <div className="full-width-item glass-panel">
-              <h3>Experience Rewrite (XYZ Formula)</h3>
-              {resumeData.improvements.rewritten_experience.map((exp, index) => (
-                <div key={index} className="comparison-card">
-                  <div className="original">
-                    <strong>Before:</strong> {exp.original}
-                  </div>
-                  <div className="improved">
-                    <strong>After:</strong> {exp.improved}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="empty-state">
-            <p>No results yet. Please upload a resume first.</p>
-            <button onClick={() => setActiveTab('upload')} className="btn-primary">Go to Upload</button>
-          </div>
-        );
-      case 'profile':
-        return (
-          <div className="section-container">
-            <h2>User Profile</h2>
-            <p>Login integration coming soon!</p>
-          </div>
-        );
-      default:
-        return <Hero onStart={() => setActiveTab('upload')} />;
+  const runAutoCorrect = async () => {
+    if (!analysis) return;
+    setLoading(true);
+    setError(null);
+    setLoadingLabel('Applying ATS fixes — rewriting content, keywords and structure...');
+    try {
+      const data = await autoCorrect(analysis.resume, recentJD, analysis.ats.score);
+      setCorrected(data);
+      setActiveResume(data.correctedResume);
+      setActiveScore(data.afterScore);
+      setActiveMode('autocorrect');
+      setPhase('editor');
+      scrollTo(editorRef);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+      setLoadingLabel('');
     }
   };
+
+  const startOver = () => {
+    setPhase('home');
+    setAnalysis(null);
+    setCorrected(null);
+    setFresh(null);
+    setActiveResume(null);
+    setActiveScore(null);
+    setError(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const beforeScore = analysis ? analysis.ats.score : null;
 
   return (
     <div className="app-layout">
       <Background3D />
-      <Navbar activeTab={activeTab} setActiveTab={setActiveTab} />
+      <Navbar
+        activePhase={phase}
+        onHome={startOver}
+        onJumpResults={phase === 'results' ? () => scrollTo(resultsRef) : null}
+        onJumpEditor={phase === 'editor' ? () => scrollTo(editorRef) : null}
+      />
 
       <main className="main-content">
+        {/* HERO + UPLOAD (on homepage) */}
+        <Hero phase={phase} />
+
+        <section id="upload" className="section-upload">
+          <UploadCard
+            mode={mode}
+            setMode={setMode}
+            onAnalyze={runAnalysis}
+            loading={loading}
+            loadingLabel={loadingLabel}
+            error={error}
+            onDismissError={() => setError(null)}
+          />
+        </section>
+
+        {/* RESULTS */}
+        <div ref={resultsRef} className="anchor-block" />
         <AnimatePresence mode="wait">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.3 }}
-            className="tab-content"
-          >
-            {renderContent()}
-          </motion.div>
+          {phase === 'results' && analysis && (
+            <motion.section
+              key="results"
+              id="results"
+              className="section-results"
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+            >
+              <ResultsDashboard
+                analysis={analysis}
+                onAutoCorrect={runAutoCorrect}
+                autoCorrecting={loading && !loadingLabel.includes('Parsing')}
+                onStartOver={startOver}
+                onUseJD={(jd) => {
+                  setJobDescription(jd);
+                  setMode('analyze');
+                  setPhase('home');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+            </motion.section>
+          )}
+        </AnimatePresence>
+
+        {/* EDITOR */}
+        <div ref={editorRef} className="anchor-block" />
+        <AnimatePresence mode="wait">
+          {phase === 'editor' && activeResume && (
+            <motion.section
+              key="editor"
+              id="editor"
+              className="section-editor"
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+            >
+              <ResumeEditor
+                resume={activeResume}
+                setResume={setActiveResume}
+                template={template}
+                setTemplate={setTemplate}
+                templates={TEMPLATE_IDS}
+                beforeScore={activeMode === 'autocorrect' ? beforeScore : null}
+                afterScore={activeScore}
+                modeLabel={activeMode}
+                changes={corrected ? corrected.changes : null}
+                flags={corrected ? corrected.flags : null}
+                match={fresh ? fresh.match : null}
+                onAnalyzeNew={startOver}
+                onFreshMatch={async () => {
+                  if (!jobDescription.trim()) {
+                    setPhase('home');
+                    setMode('fresh');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    return;
+                  }
+                  setLoading(true);
+                  setError(null);
+                  setLoadingLabel('Rebuilding resume around the target job...');
+                  try {
+                    const data = await generateFresh(activeResume.rawText || '', recentJD || jobDescription);
+                    setFresh(data);
+                    setActiveResume(data.freshResume);
+                    setActiveScore(data.afterScore);
+                    setActiveMode('fresh');
+                    setRecentJD(recentJD || jobDescription);
+                  } catch (err) {
+                    setError(err.message);
+                  } finally {
+                    setLoading(false);
+                    setLoadingLabel('');
+                  }
+                }}
+              />
+            </motion.section>
+          )}
         </AnimatePresence>
       </main>
 
